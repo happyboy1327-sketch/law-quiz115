@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💡 법률 상식 퀴즈 💡</title>
+    
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d; 
+            --success-color: #28a745; 
+            --danger-color: #dc3545; 
+            --warning-color: #ffc107; 
+            --font-color: #343a40;
+            --background-color: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            color: var(--font-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #quiz-container, #result-screen, #review-screen {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease-in-out;
+            margin-bottom: 20px;
+        }
+        
+        #result-screen, #review-screen {
+            display: none;
+            text-align: center;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+
+        #quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+        }
+        
+        #timer {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--danger-color);
+            padding: 5px 15px;
+            border: 2px solid var(--danger-color);
+            border-radius: 8px;
+        }
+
+        #question-text {
+            font-size: 1.3em;
+            font-weight: 500;
+            margin-bottom: 20px;
+            background-color: #f1f3f5;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .option-button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            text-align: left;
+            border: 1px solid var(--secondary-color);
+            border-radius: 8px;
+            background-color: white;
+            color: var(--font-color);
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
+        }
+
+        .option-button:hover:not([disabled]) {
+            background-color: #e9ecef;
+            border-color: var(--primary-color);
+        }
+        
+        /* --- 피드백 및 해설 --- */
+        .correct {
+            background-color: #d4edda !important;
+            border-color: var(--success-color) !important;
+            color: var(--success-color) !important;
+            font-weight: bold;
+        }
+
+        .incorrect {
+            background-color: #f8d7da !important;
+            border-color: var(--danger-color) !important;
+            color: var(--danger-color) !important;
+            font-weight: bold;
+        }
+        
+        #explanation-area {
+            border-top: 2px dashed var(--secondary-color);
+            padding-top: 20px;
+            margin-top: 25px;
+        }
+
+        #feedback-message {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .feedback-correct { background-color: #d4edda; color: var(--success-color); }
+        .feedback-incorrect { background-color: #f8d7da; color: var(--danger-color); }
+
+
+        #explanation-content {
+            white-space: pre-wrap;
+            background-color: #fff3cd; 
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--warning-color);
+            color: #856404;
+        }
+
+        /* --- 버튼 공통 스타일 --- */
+        #next-button, #review-button, #restart-button, .back-button {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 20px;
+            box-sizing: border-box;
+        }
+        
+        #review-button {
+            background-color: var(--success-color);
+        }
+
+        /* --- 복습 모드 (리스트형) 스타일 --- */
+        .review-item {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: #f8f9fa;
+            text-align: left;
+        }
+        
+        .review-item h3 {
+            color: var(--primary-color);
+            border-bottom: 2px dashed var(--secondary-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        
+        .review-info.user-answer { background-color: #fff3cd; padding: 10px; border-radius: 5px; margin: 10px 0; }
+        .review-info.correct-answer { background-color: #d4edda; padding: 10px; border-radius: 5px; margin: 10px 0; }
+        .review-info.explanation { background-color: #e6f7ff; padding: 15px; margin-top: 15px; border-left: 4px solid var(--primary-color); }
+
+        .review-info strong { font-weight: bold; margin-right: 5px; }
+    </style>
+    
+</head>
+<body>
+
+    <div id="quiz-container">
+        <h1>💡 법률 상식 퀴즈</h1>
+        
+        <div id="quiz-header">
+            <div id="quiz-status">
+                문제: <span id="current-quiz-index">0</span> / <span id="total-quiz-count">0</span>
+                | 정답: <span id="correct-count">0</span>
+            </div>
+            <div id="timer">15s</div>
+        </div>
+        
+        <div id="question-area">
+            <div id="question-text">퀴즈를 불러오는 중...</div>
+            <div id="options-container">
+                </div>
+        </div>
+
+        <div id="explanation-area" style="display: none;">
+            <div id="feedback-message"></div>
+            <h3>🔍 자세한 해설 (복습 모드)</h3>
+            <p id="explanation-content"></p>
+        </div>
+
+        <button id="next-button" style="display: none;">다음 문제로 이동</button>
+    </div>
+
+    <div id="result-screen">
+        <h2>🎉 퀴즈 완료!</h2>
+        <p>총 정답 수: <span id="final-correct-count"></span> / <span id="final-total-count"></span></p>
+        <p>점수: <span id="final-score"></span>점</p>
+        
+        <button id="review-button">📚 복습 노트 보기</button>
+        <button id="restart-button" class="back-button" onclick="resetQuiz()">다시 시작 (새 퀴즈)</button>
+    </div>
+
+    <div id="review-screen">
+        <h1>📚 복습 노트</h1>
+        <div id="review-list">
+            </div>
+        <button class="back-button" onclick="showResultsScreen()">결과 화면으로 돌아가기</button>
+    </div>
+
+    <script>
+       // ========================
+    // --- 상수 & 전역 변수 ---
+    // ========================
+    const QUIZ_API_URL = "/api/quizzes";
+    const STORAGE_KEY_QUIZZES = "law_quizzes_data";
+    const STORAGE_KEY_PROGRESS = "law_quizzes_progress";
+    
+    let allQuizzes = [];
+    let currentQuizIndex = 0;
+    let correctCount = 0;
+    let isAnswered = false;
+    
+    // DOM 요소
+    const quizContainerEl = document.getElementById("quiz-container");
+    const questionTextEl = document.getElementById("question-text");
+    const optionsContainerEl = document.getElementById("options-container");
+    const currentQuizIndexEl = document.getElementById("current-quiz-index");
+    const totalQuizCountEl = document.getElementById("total-quiz-count");
+    const correctCountEl = document.getElementById("correct-count");
+    const nextButtonEl = document.getElementById("next-button");
+    const timerEl = document.getElementById("timer");
+    const resultScreenEl = document.getElementById("result-screen");
+    const reviewScreenEl = document.getElementById("review-screen");
+    const explanationAreaEl = document.getElementById("explanation-area");
+    
+    // ========================
+    // --- 로컬 스토리지 처리 ---
+    // ========================
+    function loadQuizzesFromLocalStorage() {
+        const data = localStorage.getItem(STORAGE_KEY_QUIZZES);
+        return data ? JSON.parse(data) : null;
+    }
+    
+    function saveQuizzesToLocalStorage() {
+        localStorage.setItem(STORAGE_KEY_QUIZZES, JSON.stringify(allQuizzes));
+    }
+    
+    function loadProgressFromLocalStorage() {
+        const data = localStorage.getItem(STORAGE_KEY_PROGRESS);
+        return data ? JSON.parse(data) : null;
+    }
+    
+    function saveProgressToLocalStorage() {
+        localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify({
+            index: currentQuizIndex,
+            correct: correctCount,
+            total: allQuizzes.length
+        }));
+    }
+    
+    // ========================
+    // --- 퀴즈 초기화 & 로드 ---
+    // ========================
+    async function loadQuizzes(force_reload = false) { 
+        const cachedData = loadQuizzesFromLocalStorage();
+        const cachedProgress = loadProgressFromLocalStorage();
+    
+        if (cachedData && cachedProgress && cachedData.length === cachedProgress.total && !force_reload) {
+            allQuizzes = cachedData;
+            currentQuizIndex = cachedProgress.index;
+            correctCount = cachedProgress.correct;
+            console.log(`✅ 로컬 스토리지에서 퀴즈 로드. 현재 ${currentQuizIndex + 1}번째 문제부터 시작.`);
+        } else {
+            if (force_reload) {
+                console.log("🔄 새 퀴즈 세트를 API에서 로드합니다.");
+                localStorage.removeItem(STORAGE_KEY_PROGRESS);
+                localStorage.removeItem(STORAGE_KEY_QUIZZES);
+            } else {
+                console.log("🚀 초기 로드: 로컬 데이터가 없으므로 새 퀴즈 세트를 로드합니다.");
+            }
+    
+            questionTextEl.textContent = "🚀 퀴즈 서버에서 새로운 데이터를 불러오는 중...";
+            try {
+                const response = await fetch(QUIZ_API_URL, { cache: "no-store" });
+                if (!response.ok) throw new Error(`HTTP 오류! 상태: ${response.status}`);
+    
+                allQuizzes = await response.json();
+                if (allQuizzes.length === 0) throw new Error("서버에서 유효한 퀴즈 데이터를 받지 못했습니다.");
+    
+                currentQuizIndex = 0;
+                correctCount = 0;
+    
+                saveQuizzesToLocalStorage();
+                saveProgressToLocalStorage();
+                console.log("✅ API에서 새 퀴즈 로드 및 로컬 스토리지에 저장 완료.");
+            } catch (error) {
+                console.error("퀴즈 로드 실패:", error);
+                questionTextEl.textContent = `❌ 퀴즈 로드 실패: ${error.message}`;
+                timerEl.textContent = "오류";
+                return;
+            }
+        }
+    
+        totalQuizCountEl.textContent = allQuizzes.length;
+        correctCountEl.textContent = correctCount;
+    
+        // 첫 문제 표시
+        if (allQuizzes.length > 0 && currentQuizIndex < allQuizzes.length) {
+            showQuiz();
+        } else {
+            console.warn("⚠️ 로드된 퀴즈가 없거나 현재 인덱스가 범위를 벗어남.");
+        }
+    }
+    
+    // ========================
+    // --- 퀴즈 표시 ---
+    // ========================
+    function showQuiz() {
+        if (currentQuizIndex >= allQuizzes.length) {
+            showResults();
+            return;
+        }
+    
+        const quiz = allQuizzes[currentQuizIndex];
+        console.log("📌 현재 문제:", quiz);
+    
+        quizContainerEl.style.display = 'block';
+        resultScreenEl.style.display = 'none';
+        reviewScreenEl.style.display = 'none';
+        isAnswered = false;
+        nextButtonEl.style.display = 'none';
+        explanationAreaEl.style.display = 'none';
+    
+        currentQuizIndexEl.textContent = currentQuizIndex + 1;
+        const lawName = quiz.source_law_name || "법률 상식";
+        questionTextEl.innerHTML = `<span style="color: var(--secondary-color);">(${lawName})</span> ${quiz.question}`;
+        
+        optionsContainerEl.innerHTML = '';
+        quiz.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.className = 'option-button';
+            button.textContent = `${index + 1}. ${option.text}`;
+            button.dataset.isCorrect = option.is_correct;
+            button.addEventListener('click', () => checkAnswer(button, quiz));
+            optionsContainerEl.appendChild(button);
+        });
+    
+        nextButtonEl.textContent = (currentQuizIndex < allQuizzes.length - 1) ? "다음 문제로 이동" : "결과 보기";
+        startTimer(quiz.timer_sec || 15);
+    }
+    
+    // ========================
+    // --- 다음 문제 / 답 체크 ---
+    // ========================
+    nextButtonEl.addEventListener('click', () => {
+        if (!isAnswered) return;
+        currentQuizIndex++;
+        saveProgressToLocalStorage();
+        showQuiz();
+    });
+    
+    function checkAnswer(button, quiz) {
+        if (isAnswered) return;
+        isAnswered = true;
+    
+        const isCorrect = button.dataset.isCorrect === "true";
+        if (isCorrect) correctCount++;
+        saveProgressToLocalStorage();
+        correctCountEl.textContent = correctCount;
+    
+        explanationAreaEl.textContent = quiz.explanation || "해설이 없습니다.";
+        explanationAreaEl.style.display = 'block';
+        nextButtonEl.style.display = 'inline-block';
+    }
+    
+    // ========================
+    // --- 결과 화면 ---
+    // ========================
+    function showResults() {
+        quizContainerEl.style.display = 'none';
+        resultScreenEl.style.display = 'block';
+        resultScreenEl.innerHTML = `<h2>퀴즈 완료!</h2><p>정답 개수: ${correctCount} / ${allQuizzes.length}</p>`;
+    }
+    
+    // ========================
+    // --- 타이머 ---
+    // ========================
+    let timerInterval;
+    function startTimer(seconds) {
+        clearInterval(timerInterval);
+        let remaining = seconds;
+        timerEl.textContent = remaining;
+    
+        timerInterval = setInterval(() => {
+            remaining--;
+            timerEl.textContent = remaining;
+            if (remaining <= 0) {
+                clearInterval(timerInterval);
+                nextButtonEl.style.display = 'inline-block';
+            }
+        }, 1000);
+    }
+    
+    // ========================
+    // --- 퀴즈 재시작 ---
+    // ========================
+    function resetQuiz() {
+        localStorage.removeItem(STORAGE_KEY_PROGRESS);
+        localStorage.removeItem(STORAGE_KEY_QUIZZES);
+        currentQuizIndex = 0;
+        correctCount = 0;
+    
+        loadQuizzes(true).catch(error => {
+            console.error("퀴즈 재시작 실패:", error);
+            alert("퀴즈 재시작에 실패했습니다. 서버 상태를 확인해 주세요.");
+        });
+    }
+    
+    // ========================
+    // --- 초기 로드 ---
+    // ========================
+    loadQuizzes();
+    </script>
+</body>
+</html>
